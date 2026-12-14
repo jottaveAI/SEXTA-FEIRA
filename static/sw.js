@@ -1,1 +1,46 @@
-const CACHE='sexta-static-v1';self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['/','/style.css','/normalize.css','/app.js','/manifest.json']))));self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).pathname.startsWith('/api/'))return;e.respondWith(caches.match(e.request).then(hit=>hit||fetch(e.request).then(r=>{const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return r}).catch(()=>caches.match('/'))))});
+
+const CACHE = "sexta-feira-v1";
+
+self.addEventListener("install", event => {
+    event.waitUntil(
+        caches.open(CACHE).then(cache => {
+            return cache.addAll([
+                "/",
+                "/static/style.css",
+                "/static/app.js",
+                "/static/manifest.json"
+            ]);
+        })
+    );
+});
+
+self.addEventListener("activate", event => {
+    event.waitUntil(
+        self.clients.claim()
+    );
+});
+
+self.addEventListener("fetch", event => {
+    if (
+        event.request.method !== "GET" ||
+        new URL(event.request.url).origin !== location.origin
+    ) {
+        return;
+    }
+
+    event.respondWith(
+        fetch(event.request)
+            .then(response => {
+                const copy = response.clone();
+
+                caches.open(CACHE).then(cache => {
+                    cache.put(event.request, copy);
+                });
+
+                return response;
+            })
+            .catch(() => {
+                return caches.match(event.request);
+            })
+    );
+});
