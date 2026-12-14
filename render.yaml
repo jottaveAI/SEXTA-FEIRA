@@ -1,11 +1,27 @@
+
 services:
   - type: web
-    name: sexta-feira-assistant
+    name: sexta-feira
     runtime: python
+    plan: free
+
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app
+
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+
+      - key: SECRET_KEY
+        generateValue: true
+
       - key: GEMINI_API_KEY
         sync: false
-      - key: GEMINI_MODEL
-        value: gemini-2.5-flash
+
+      - key: DATABASE_PATH
+        value: /var/data/sexta.db
+
+    disk:
+      name: sexta-data
+      mountPath: /var/data
+      sizeGB: 1
