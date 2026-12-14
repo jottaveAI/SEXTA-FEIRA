@@ -1,35 +1,313 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#050b16"><meta name="description" content="S.E.X.T.A. — assistente pessoal">
-<link rel="manifest" href="/manifest.json"><link rel="stylesheet" href="/normalize.css"><link rel="stylesheet" href="/style.css">
-<title>S.E.X.T.A. | Assistente</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#050b14">
+    <meta name="description" content="S.E.X.T.A.-FEIRA - Assistente pessoal">
+
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="stylesheet" href="/static/style.css">
+
+    <title>S.E.X.T.A.-FEIRA</title>
 </head>
+
 <body>
-<div class="ambient a1"></div><div class="ambient a2"></div>
-<header class="topbar"><div class="brand"><span class="brand-mark">S</span><div><b>S.E.X.T.A.</b><small>PERSONAL INTELLIGENCE</small></div></div><div class="status"><i id="statusDot"></i><span id="statusText">SISTEMA ONLINE</span></div><button id="settingsBtn" class="icon-btn" aria-label="Configurações">⚙</button></header>
-<main class="layout">
-<section class="visual-panel">
-<div class="eyebrow">INTERFACE NEURAL · V 1.0</div>
-<div class="face-wrap" id="faceWrap"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="face">
-<svg viewBox="0 0 320 250" role="img" aria-label="Rosto digital animado">
-<defs><linearGradient id="skin" x1="0" x2="1"><stop stop-color="#b9f8ff"/><stop offset=".5" stop-color="#54cfe8"/><stop offset="1" stop-color="#a8f5ff"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-<path class="head-line" d="M160 18 C95 18 70 72 76 142 C82 205 116 231 160 236 C204 231 238 205 244 142 C250 72 225 18 160 18Z"/>
-<path class="brow" d="M104 96 Q130 78 151 95 M169 95 Q192 78 216 96"/>
-<path class="eye" d="M96 119 Q124 95 151 119 Q125 143 96 119Z"/><path class="eye" d="M169 119 Q196 95 224 119 Q196 143 169 119Z"/>
-<ellipse class="pupil" cx="125" cy="119" rx="8" ry="12"/><ellipse class="pupil" cx="196" cy="119" rx="8" ry="12"/>
-<path class="nose" d="M160 120 L151 166 Q160 174 169 166"/><path class="mouth" id="mouth" d="M127 194 Q160 202 193 194"/>
-<path class="circuit" d="M78 130 H49 V151 M242 130 H271 V151 M106 49 L91 35 M214 49 L229 35"/>
-</svg></div><div class="scan"></div></div>
-<h1 id="greeting">À sua disposição.</h1><p class="subline" id="subline">Aguardando comando.</p>
-<div class="visual-controls"><button id="listenBtn" class="primary-btn"><span>◉</span> FALAR COM A SEXTA</button><button id="bioBtn" class="secondary-btn">◈ AUTENTICAR</button></div>
-<div class="mini-status"><span>ÁUDIO <b id="audioState">INATIVO</b></span><span>IA <b>PRONTA</b></span><span>CONEXÃO <b id="connectionState">VERIFICANDO</b></span></div>
+
+<div class="scanlines"></div>
+
+<section id="auth" class="auth-wrap">
+    <div class="auth-card">
+
+        <div class="mini-logo">S<span>.</span>F</div>
+
+        <p class="eyebrow">SISTEMA PESSOAL // ACESSO</p>
+
+        <h1>S.E.X.T.A.-FEIRA</h1>
+
+        <p class="muted">Autenticação do sistema</p>
+
+        <form id="authForm">
+
+            <input
+                id="username"
+                autocomplete="username"
+                placeholder="Usuário"
+                minlength="3"
+                required
+            >
+
+            <input
+                id="password"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Senha (mínimo 8 caracteres)"
+                required
+            >
+
+            <button class="primary" id="authSubmit">
+                ENTRAR
+            </button>
+
+        </form>
+
+        <button class="link-btn" id="toggleAuth">
+            Criar uma conta
+        </button>
+
+        <p id="authError" class="error"></p>
+
+    </div>
 </section>
-<section class="chat-panel"><div class="panel-head"><div><span class="eyebrow">CANAL DE COMUNICAÇÃO</span><h2>Conversa</h2></div><button id="clearBtn" class="text-btn">LIMPAR</button></div>
-<div id="messages" class="messages"><div class="welcome"><span class="welcome-icon">✧</span><b>Conexão estabelecida.</b><p>Envie uma mensagem ou use o comando de voz.</p></div></div>
-<form id="chatForm" class="composer"><input id="messageInput" autocomplete="off" placeholder="Digite um comando..." aria-label="Mensagem"><button type="submit" aria-label="Enviar">➤</button></form>
-<div class="quick-actions"><button data-prompt="Abra o Spotify">SPOTIFY ↗</button><button data-prompt="Me ajude a organizar meu dia">ORGANIZAR DIA</button><button data-prompt="Quais são suas capacidades?">CAPACIDADES</button></div>
-</section></main>
-<dialog id="settings"><form method="dialog" class="settings-card"><div class="panel-head"><h2>Configurações</h2><button class="text-btn">FECHAR ✕</button></div><label>Nome de ativação<input value="SEXTA-FEIRA" disabled></label><label>Voz<input id="voicePreference" value="pt-BR"></label><label class="check"><input id="autoSpeak" type="checkbox" checked> Ler respostas em voz alta</label><label class="check"><input id="premiumVoice" type="checkbox"> Usar voz premium (se configurada)</label><p class="hint">A voz depende do navegador ou da configuração opcional no servidor.</p></form></dialog>
-<script src="/app.js" defer></script></body></html>
+
+
+<main id="app" class="app-shell hidden">
+
+    <header class="topbar">
+
+        <div class="brand">
+
+            <span class="brand-mark">S</span>
+
+            <div>
+                <b>S.E.X.T.A.-FEIRA</b>
+                <small>PERSONAL AI SYSTEM</small>
+            </div>
+
+        </div>
+
+        <div class="top-actions">
+
+            <span class="status">
+                <i></i> SISTEMA ONLINE
+            </span>
+
+            <span id="userLabel"></span>
+
+            <button id="logout" class="ghost">
+                SAIR
+            </button>
+
+        </div>
+
+    </header>
+
+
+    <section class="dashboard">
+
+        <aside class="left-panel">
+
+            <div class="panel-title">
+                VISUAL INTERFACE <span>01</span>
+            </div>
+
+            <div class="face-stage">
+
+                <div class="orbit orbit-a"></div>
+                <div class="orbit orbit-b"></div>
+
+                <div class="face-core" id="faceCore">
+
+                    <div class="eyes">
+                        <i></i>
+                        <i></i>
+                    </div>
+
+                    <div class="nose"></div>
+                    <div class="mouth"></div>
+
+                </div>
+
+                <div class="face-scan"></div>
+
+            </div>
+
+            <p id="faceStatus" class="face-status">
+                INTERFACE EM ESPERA
+            </p>
+
+            <div class="metrics">
+
+                <div>
+                    <small>VOICE ENGINE</small>
+                    <b id="voiceState">STANDBY</b>
+                </div>
+
+                <div>
+                    <small>FACE SENSOR</small>
+                    <b id="cameraState">OFFLINE</b>
+                </div>
+
+            </div>
+
+            <div class="camera-box">
+
+                <video
+                    id="camera"
+                    autoplay
+                    muted
+                    playsinline
+                ></video>
+
+                <div id="cameraOverlay">
+                    CÂMERA DESATIVADA
+                </div>
+
+            </div>
+
+            <button id="cameraBtn" class="secondary">
+                ATIVAR DETECÇÃO FACIAL
+            </button>
+
+            <button id="voiceBtn" class="secondary">
+                ATIVAR COMANDO DE VOZ
+            </button>
+
+            <p class="tiny">
+                A detecção facial identifica a presença de um rosto,
+                não a identidade da pessoa.
+            </p>
+
+        </aside>
+
+
+        <section class="center-panel">
+
+            <div class="panel-title">
+                CONSOLE DE COMUNICAÇÃO <span>02</span>
+            </div>
+
+            <div class="welcome">
+
+                <p class="eyebrow">
+                    ASSISTENTE VIRTUAL
+                </p>
+
+                <h2>À sua disposição.</h2>
+
+                <p class="muted">
+                    Aguardando instruções, senhor.
+                </p>
+
+            </div>
+
+            <div id="messages" class="messages">
+
+                <div class="message assistant">
+
+                    <small>S.E.X.T.A.-FEIRA</small>
+
+                    <p>
+                        Sistemas inicializados.
+                        Como posso ajudar?
+                    </p>
+
+                </div>
+
+            </div>
+
+            <form id="chatForm" class="composer">
+
+                <input
+                    id="prompt"
+                    placeholder="Digite um comando..."
+                    autocomplete="off"
+                >
+
+                <button class="send" aria-label="Enviar">
+                    ➤
+                </button>
+
+            </form>
+
+            <div class="console-foot">
+
+                <span>
+                    GEMINI // ENCRYPTED SERVER REQUEST
+                </span>
+
+                <span id="typing">READY</span>
+
+            </div>
+
+        </section>
+
+
+        <aside class="right-panel">
+
+            <div class="panel-title">
+                QUICK ACCESS <span>03</span>
+            </div>
+
+            <div class="clock">
+
+                <small>HORÁRIO LOCAL</small>
+
+                <strong id="clock">--:--:--</strong>
+
+                <span id="date"></span>
+
+            </div>
+
+            <div class="quick">
+
+                <h3>ATALHOS</h3>
+
+                <button
+                    data-command="Abra uma pesquisa sobre tecnologia."
+                    class="quick-btn"
+                >
+                    ⌕ <span>Pesquisa</span> <b>↗</b>
+                </button>
+
+                <button id="spotify" class="quick-btn">
+                    ♫ <span>Spotify</span> <b>↗</b>
+                </button>
+
+                <button
+                    data-command="Resuma as principais novidades de tecnologia que você conhece."
+                    class="quick-btn"
+                >
+                    ◈ <span>Briefing</span> <b>↗</b>
+                </button>
+
+                <button id="clearChat" class="quick-btn">
+                    ⌫ <span>Limpar conversa da tela</span> <b>×</b>
+                </button>
+
+            </div>
+
+            <div class="system-log">
+
+                <h3>SYSTEM LOG</h3>
+
+                <p><i></i> Interface carregada</p>
+                <p><i></i> Canal seguro ativo</p>
+                <p><i></i> IA aguardando entrada</p>
+
+            </div>
+
+        </aside>
+
+    </section>
+
+
+    <footer>
+        S.E.X.T.A.-FEIRA
+        <span>•</span>
+        PERSONAL ASSISTANT INTERFACE
+        <span>•</span>
+        v1.0
+    </footer>
+
+</main>
+
+
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+
+<script src="/static/app.js"></script>
+
+</body>
+</html>
