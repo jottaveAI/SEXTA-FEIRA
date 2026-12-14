@@ -1,0 +1,9 @@
+{
+  "name": "S.E.X.T.A. — Assistente Pessoal",
+  "short_name": "S.E.X.T.A.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070a12",
+  "theme_color": "#07111d",
+  "description": "Assistente pessoal S.E.X.T.A."
+}
