@@ -1,1 +1,35 @@
-<!-- SEXTA-FEIRA -->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050b16"><meta name="description" content="S.E.X.T.A. — assistente pessoal">
+<link rel="manifest" href="/manifest.json"><link rel="stylesheet" href="/normalize.css"><link rel="stylesheet" href="/style.css">
+<title>S.E.X.T.A. | Assistente</title>
+</head>
+<body>
+<div class="ambient a1"></div><div class="ambient a2"></div>
+<header class="topbar"><div class="brand"><span class="brand-mark">S</span><div><b>S.E.X.T.A.</b><small>PERSONAL INTELLIGENCE</small></div></div><div class="status"><i id="statusDot"></i><span id="statusText">SISTEMA ONLINE</span></div><button id="settingsBtn" class="icon-btn" aria-label="Configurações">⚙</button></header>
+<main class="layout">
+<section class="visual-panel">
+<div class="eyebrow">INTERFACE NEURAL · V 1.0</div>
+<div class="face-wrap" id="faceWrap"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="face">
+<svg viewBox="0 0 320 250" role="img" aria-label="Rosto digital animado">
+<defs><linearGradient id="skin" x1="0" x2="1"><stop stop-color="#b9f8ff"/><stop offset=".5" stop-color="#54cfe8"/><stop offset="1" stop-color="#a8f5ff"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<path class="head-line" d="M160 18 C95 18 70 72 76 142 C82 205 116 231 160 236 C204 231 238 205 244 142 C250 72 225 18 160 18Z"/>
+<path class="brow" d="M104 96 Q130 78 151 95 M169 95 Q192 78 216 96"/>
+<path class="eye" d="M96 119 Q124 95 151 119 Q125 143 96 119Z"/><path class="eye" d="M169 119 Q196 95 224 119 Q196 143 169 119Z"/>
+<ellipse class="pupil" cx="125" cy="119" rx="8" ry="12"/><ellipse class="pupil" cx="196" cy="119" rx="8" ry="12"/>
+<path class="nose" d="M160 120 L151 166 Q160 174 169 166"/><path class="mouth" id="mouth" d="M127 194 Q160 202 193 194"/>
+<path class="circuit" d="M78 130 H49 V151 M242 130 H271 V151 M106 49 L91 35 M214 49 L229 35"/>
+</svg></div><div class="scan"></div></div>
+<h1 id="greeting">À sua disposição.</h1><p class="subline" id="subline">Aguardando comando.</p>
+<div class="visual-controls"><button id="listenBtn" class="primary-btn"><span>◉</span> FALAR COM A SEXTA</button><button id="bioBtn" class="secondary-btn">◈ AUTENTICAR</button></div>
+<div class="mini-status"><span>ÁUDIO <b id="audioState">INATIVO</b></span><span>IA <b>PRONTA</b></span><span>CONEXÃO <b id="connectionState">VERIFICANDO</b></span></div>
+</section>
+<section class="chat-panel"><div class="panel-head"><div><span class="eyebrow">CANAL DE COMUNICAÇÃO</span><h2>Conversa</h2></div><button id="clearBtn" class="text-btn">LIMPAR</button></div>
+<div id="messages" class="messages"><div class="welcome"><span class="welcome-icon">✧</span><b>Conexão estabelecida.</b><p>Envie uma mensagem ou use o comando de voz.</p></div></div>
+<form id="chatForm" class="composer"><input id="messageInput" autocomplete="off" placeholder="Digite um comando..." aria-label="Mensagem"><button type="submit" aria-label="Enviar">➤</button></form>
+<div class="quick-actions"><button data-prompt="Abra o Spotify">SPOTIFY ↗</button><button data-prompt="Me ajude a organizar meu dia">ORGANIZAR DIA</button><button data-prompt="Quais são suas capacidades?">CAPACIDADES</button></div>
+</section></main>
+<dialog id="settings"><form method="dialog" class="settings-card"><div class="panel-head"><h2>Configurações</h2><button class="text-btn">FECHAR ✕</button></div><label>Nome de ativação<input value="SEXTA-FEIRA" disabled></label><label>Voz<input id="voicePreference" value="pt-BR"></label><label class="check"><input id="autoSpeak" type="checkbox" checked> Ler respostas em voz alta</label><label class="check"><input id="premiumVoice" type="checkbox"> Usar voz premium (se configurada)</label><p class="hint">A voz depende do navegador ou da configuração opcional no servidor.</p></form></dialog>
+<script src="/app.js" defer></script></body></html>
