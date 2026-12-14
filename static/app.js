@@ -1,19 +1,495 @@
-const $=s=>document.querySelector(s), messages=$('#messages'), face=$('#faceWrap');
-let history=[], recognition=null, listening=false;
-function setState(state,label){face.className='face-wrap '+state;$('#subline').textContent=label;$('#audioState').textContent=state==='listening'?'OUVINDO':state==='speaking'?'FALANDO':'INATIVO';$('#statusText').textContent=state==='thinking'?'PROCESSANDO':state==='listening'?'ESCUTANDO':'SISTEMA ONLINE'}
-function bubble(text,who){const w=document.createElement('div');w.className='bubble '+who;w.textContent=text;messages.append(w);messages.scrollTop=messages.scrollHeight;return w}
-function cleanWelcome(){const w=messages.querySelector('.welcome');if(w)w.remove()}
-async function sendMessage(message){message=message.trim();if(!message)return;cleanWelcome();bubble(message,'user');history.push({role:'user',text:message});$('#messageInput').value='';setState('thinking','Analisando sua solicitação…');try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history})});const data=await r.json();if(!r.ok)throw Error(data.error||'Falha de comunicação');const reply=data.reply||'Não recebi uma resposta.';bubble(reply,'ai');history.push({role:'assistant',text:reply});if($('#autoSpeak').checked)await speak(reply)}catch(e){bubble('Não consegui conectar ao servidor: '+e.message,'ai')}finally{setState('','Aguardando comando.')}}
-$('#chatForm').addEventListener('submit',e=>{e.preventDefault();sendMessage($('#messageInput').value)});
-$('#clearBtn').onclick=()=>{history=[];messages.innerHTML='<div class="welcome"><span class="welcome-icon">✧</span><b>Canal reiniciado.</b><p>Envie uma mensagem ou use o comando de voz.</p></div>'};
-document.querySelectorAll('[data-prompt]').forEach(b=>b.onclick=()=>sendMessage(b.dataset.prompt));
-$('#settingsBtn').onclick=()=>$('#settings').showModal();
-function chooseVoice(){const voices=speechSynthesis.getVoices();const pref=$('#voicePreference').value.toLowerCase();return voices.find(v=>v.lang.toLowerCase().startsWith(pref)&&/female|mulher|google português|luciana|francisca/i.test(v.name))||voices.find(v=>v.lang.toLowerCase().startsWith(pref))||voices[0]}
-async function speak(text){setState('speaking','Transmitindo resposta…');try{if($('#premiumVoice').checked){const r=await fetch('/api/voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});if(r.ok){const blob=await r.blob(),url=URL.createObjectURL(blob),audio=new Audio(url);await audio.play();await new Promise(res=>audio.onended=res);URL.revokeObjectURL(url);return}}
-if(!('speechSynthesis'in window))throw Error('Síntese de voz indisponível');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=$('#voicePreference').value||'pt-BR';const v=chooseVoice();if(v)u.voice=v;u.rate=.96;u.pitch=1.02;await new Promise(resolve=>{u.onend=resolve;u.onerror=resolve;speechSynthesis.speak(u)})}catch(e){console.warn(e)}finally{setState('','Aguardando comando.')}}
-function startRecognition(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){bubble('Este navegador não oferece reconhecimento de voz. Use a digitação ou outro navegador compatível.','ai');return}if(listening){recognition.stop();return}recognition=new SR();recognition.lang='pt-BR';recognition.interimResults=false;recognition.maxAlternatives=1;recognition.onstart=()=>{listening=true;setState('listening','Estou ouvindo… fale agora.');$('#listenBtn').innerHTML='◉ OUVINDO…'};recognition.onresult=e=>sendMessage(e.results[0][0].transcript);recognition.onerror=e=>bubble('Reconhecimento de voz: '+e.error,'ai');recognition.onend=()=>{listening=false;setState('','Aguardando comando.');$('#listenBtn').innerHTML='<span>◉</span> FALAR COM A SEXTA'};recognition.start()}
-$('#listenBtn').onclick=startRecognition;
-$('#bioBtn').onclick=async()=>{if(!window.PublicKeyCredential){bubble('Biometria web não disponível neste navegador. No Android, use o aplicativo nativo incluído no projeto.','ai');return}try{const available=await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();bubble(available?'Este aparelho informa suporte a autenticador biométrico. Para autenticação real, o servidor ainda precisa cadastrar uma credencial WebAuthn.':'Nenhum autenticador de plataforma foi detectado.','ai')}catch(e){bubble('Biometria indisponível: '+e.message,'ai')}};
-fetch('/api/health').then(r=>r.ok?$('#connectionState').textContent='CONECTADO':$('#connectionState').textContent='OFFLINE').catch(()=>$('#connectionState').textContent='OFFLINE');
-if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(console.warn);
-if('speechSynthesis'in window)speechSynthesis.onvoiceschanged=()=>{};
+
+const $ = selector => document.querySelector(selector);
+
+let registerMode = false;
+let recognition = null;
+let listening = false;
+let cameraStream = null;
+let faceTimer = null;
+
+const auth = $("#auth");
+const app = $("#app");
+const messages = $("#messages");
+
+
+async function api(url, options = {}) {
+    const res = await fetch(url, {
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            ...(options.headers || {})
+        }
+    });
+
+    const data = await res.json().catch(() => ({
+        error: "Resposta inválida do servidor."
+    }));
+
+    if (!res.ok) {
+        throw new Error(data.error || "Falha na solicitação.");
+    }
+
+    return data;
+}
+
+
+function showApp(username) {
+    auth.classList.add("hidden");
+    app.classList.remove("hidden");
+
+    $("#userLabel").textContent = username;
+
+    loadHistory();
+}
+
+
+function addMessage(role, text) {
+    const el = document.createElement("div");
+
+    el.className =
+        "message " + (role === "user" ? "user" : "assistant");
+
+    const label = document.createElement("small");
+
+    label.textContent =
+        role === "user" ? "VOCÊ" : "S.E.X.T.A.-FEIRA";
+
+    const p = document.createElement("p");
+
+    p.textContent = text;
+
+    el.append(label, p);
+
+    messages.append(el);
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+
+async function loadHistory() {
+    try {
+        const data = await api("/api/history");
+
+        messages.innerHTML = "";
+
+        if (!data.messages.length) {
+            addMessage(
+                "assistant",
+                "Sistemas inicializados. Como posso ajudar?"
+            );
+        }
+
+        data.messages.forEach(message => {
+            addMessage(message.role, message.content);
+        });
+
+    } catch (error) {
+        addMessage("assistant", error.message);
+    }
+}
+
+
+// AUTENTICAÇÃO
+
+$("#toggleAuth").onclick = () => {
+    registerMode = !registerMode;
+
+    $("#authSubmit").textContent =
+        registerMode ? "CRIAR CONTA" : "ENTRAR";
+
+    $("#toggleAuth").textContent =
+        registerMode ? "Já tenho uma conta" : "Criar uma conta";
+
+    $("#authError").textContent = "";
+
+    $("#password").autocomplete =
+        registerMode ? "new-password" : "current-password";
+};
+
+
+$("#authForm").onsubmit = async event => {
+    event.preventDefault();
+
+    $("#authError").textContent = "";
+
+    const username = $("#username").value.trim();
+    const password = $("#password").value;
+
+    try {
+        const data = await api(
+            registerMode ? "/api/register" : "/api/login",
+            {
+                method: "POST",
+                body: JSON.stringify({
+                    username,
+                    password
+                })
+            }
+        );
+
+        showApp(data.username);
+
+    } catch (error) {
+        $("#authError").textContent = error.message;
+    }
+};
+
+
+// SAIR
+
+$("#logout").onclick = async () => {
+    stopCamera();
+    stopVoice();
+
+    await api("/api/logout", {
+        method: "POST"
+    });
+
+    app.classList.add("hidden");
+    auth.classList.remove("hidden");
+};
+
+
+// CHAT COM GEMINI
+
+async function send(text) {
+    const prompt = text.trim();
+
+    if (!prompt) return;
+
+    addMessage("user", prompt);
+
+    $("#prompt").value = "";
+
+    $("#typing").textContent = "PROCESSING";
+
+    $("#faceCore").style.transform = "scale(1.05)";
+
+    try {
+        const data = await api("/api/chat", {
+            method: "POST",
+            body: JSON.stringify({
+                message: prompt
+            })
+        });
+
+        addMessage("assistant", data.reply);
+
+        speak(data.reply);
+
+    } catch (error) {
+        addMessage("assistant", error.message);
+
+    } finally {
+        $("#typing").textContent = "READY";
+        $("#faceCore").style.transform = "";
+    }
+}
+
+
+$("#chatForm").onsubmit = event => {
+    event.preventDefault();
+
+    send($("#prompt").value);
+};
+
+
+document.querySelectorAll("[data-command]").forEach(button => {
+    button.onclick = () => {
+        send(button.dataset.command);
+    };
+});
+
+
+// SPOTIFY
+
+$("#spotify").onclick = () => {
+    window.open(
+        "https://open.spotify.com/",
+        "_blank",
+        "noopener"
+    );
+};
+
+
+// LIMPAR CONVERSA VISUAL
+
+$("#clearChat").onclick = () => {
+    messages.innerHTML = "";
+
+    addMessage(
+        "assistant",
+        "Conversa limpa da tela. O histórico salvo permanece no servidor."
+    );
+};
+
+
+// VOZ SINTETIZADA
+
+function speak(text) {
+    if (!("speechSynthesis" in window)) return;
+
+    window.speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(text);
+
+    utterance.lang = "pt-BR";
+    utterance.rate = 1.02;
+
+    const voices = window.speechSynthesis.getVoices();
+
+    utterance.voice =
+        voices.find(v =>
+            /pt-BR/i.test(v.lang) &&
+            /female|feminina|Luciana|Francisca/i.test(v.name)
+        ) ||
+        voices.find(v => /pt-BR/i.test(v.lang)) ||
+        null;
+
+    utterance.onstart = () => {
+        $("#voiceState").textContent = "SPEAKING";
+
+        $("#faceCore").classList.add("speaking");
+    };
+
+    utterance.onend = () => {
+        $("#voiceState").textContent =
+            listening ? "LISTENING" : "STANDBY";
+
+        $("#faceCore").classList.remove("speaking");
+    };
+
+    window.speechSynthesis.speak(utterance);
+}
+
+
+// RECONHECIMENTO DE VOZ
+
+function startVoice() {
+    const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+        addMessage(
+            "assistant",
+            "Este navegador não oferece reconhecimento de voz. Use Chrome ou Edge atualizado."
+        );
+
+        return;
+    }
+
+    recognition = new SpeechRecognition();
+
+    recognition.lang = "pt-BR";
+    recognition.continuous = true;
+    recognition.interimResults = false;
+
+    recognition.onresult = event => {
+        const transcript =
+            event.results[event.results.length - 1][0].transcript.trim();
+
+        if (transcript.toUpperCase().includes("SEXTA-FEIRA")) {
+            const command = transcript
+                .replace(/sexta[- ]feira[, ]*/i, "")
+                .trim();
+
+            if (command) {
+                send(command);
+            } else {
+                speak("Estou ouvindo.");
+            }
+
+        } else if (listening) {
+            send(transcript);
+        }
+    };
+
+    recognition.onerror = () => {
+        $("#voiceState").textContent = "VOICE ERROR";
+    };
+
+    recognition.onend = () => {
+        if (listening) {
+            try {
+                recognition.start();
+            } catch (_) {}
+        }
+    };
+
+    listening = true;
+
+    recognition.start();
+
+    $("#voiceState").textContent = "LISTENING";
+
+    $("#voiceBtn").textContent =
+        "DESATIVAR COMANDO DE VOZ";
+}
+
+
+function stopVoice() {
+    listening = false;
+
+    if (recognition) {
+        recognition.stop();
+    }
+
+    recognition = null;
+
+    $("#voiceState").textContent = "STANDBY";
+
+    $("#voiceBtn").textContent =
+        "ATIVAR COMANDO DE VOZ";
+}
+
+
+$("#voiceBtn").onclick = () => {
+    listening ? stopVoice() : startVoice();
+};
+
+
+// RECONHECIMENTO FACIAL
+
+async function startCamera() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+        addMessage(
+            "assistant",
+            "Câmera indisponível neste navegador."
+        );
+
+        return;
+    }
+
+    try {
+        cameraStream =
+            await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: "user"
+                },
+                audio: false
+            });
+
+        $("#camera").srcObject = cameraStream;
+
+        $("#cameraOverlay").classList.add("hidden");
+
+        $("#cameraState").textContent = "ACTIVE";
+
+        $("#faceStatus").textContent =
+            "CARREGANDO MODELO FACIAL";
+
+        await faceapi.nets.tinyFaceDetector.loadFromUri(
+            "https://justadudewhohacks.github.io/face-api.js/models"
+        );
+
+        faceTimer = setInterval(async () => {
+            const video = $("#camera");
+
+            if (video.readyState < 2) return;
+
+            const result =
+                await faceapi.detectAllFaces(
+                    video,
+                    new faceapi.TinyFaceDetectorOptions()
+                );
+
+            $("#faceStatus").textContent =
+                result.length
+                    ? "ROSTO DETECTADO"
+                    : "NENHUM ROSTO DETECTADO";
+
+            $("#cameraState").textContent =
+                result.length
+                    ? "FACE FOUND"
+                    : "SCANNING";
+
+        }, 900);
+
+        $("#cameraBtn").textContent =
+            "DESATIVAR DETECÇÃO FACIAL";
+
+    } catch (error) {
+        stopCamera();
+
+        addMessage(
+            "assistant",
+            "Não foi possível iniciar a câmera ou carregar o modelo facial. Verifique a permissão e a conexão."
+        );
+    }
+}
+
+
+function stopCamera() {
+    if (faceTimer) {
+        clearInterval(faceTimer);
+    }
+
+    faceTimer = null;
+
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(track => {
+            track.stop();
+        });
+    }
+
+    cameraStream = null;
+
+    $("#camera").srcObject = null;
+
+    $("#cameraOverlay").classList.remove("hidden");
+
+    $("#cameraState").textContent = "OFFLINE";
+
+    $("#faceStatus").textContent =
+        "INTERFACE EM ESPERA";
+
+    $("#cameraBtn").textContent =
+        "ATIVAR DETECÇÃO FACIAL";
+}
+
+
+$("#cameraBtn").onclick = () => {
+    cameraStream ? stopCamera() : startCamera();
+};
+
+
+// RELÓGIO
+
+function tick() {
+    const date = new Date();
+
+    $("#clock").textContent =
+        date.toLocaleTimeString("pt-BR");
+
+    $("#date").textContent =
+        date.toLocaleDateString("pt-BR", {
+            weekday: "long",
+            day: "2-digit",
+            month: "long"
+        });
+}
+
+setInterval(tick, 1000);
+
+tick();
+
+
+// INICIALIZAÇÃO
+
+(async () => {
+    if ("serviceWorker" in navigator) {
+        navigator.serviceWorker
+            .register("/static/sw.js")
+            .catch(() => {});
+    }
+
+    try {
+        const data = await api("/api/me");
+
+        if (data.authenticated) {
+            showApp(data.username);
+        }
+
+    } catch (_) {}
+})();
